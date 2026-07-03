@@ -27,6 +27,8 @@ function runInitApp() {
   initEditor();
   initModalSwipeToDismiss();
   initMobileScrollSpy();
+  initSkinConfigurator();
+  initOnlineCounter();
 }
 
 if (document.readyState === 'loading') {
@@ -200,7 +202,7 @@ async function loadProducts() {
         "id": "custom-skin",
         "title": "Кастомный Скин",
         "category": "skin",
-        "price": "300 ₽",
+        "price": "от 300 ₽",
         "thumbnail": "skinDummy.webp",
         "images": [
           "skinDummy.webp"
@@ -599,7 +601,7 @@ function initCardTilt() {
   document.addEventListener('mousemove', (e) => {
     if (isEditorMode) return; // Отключаем 3D наклон в режиме редактирования для удобства выделения текста
 
-    const card = e.target.closest('.product-card, .portfolio-item, .contact-info');
+    const card = e.target.closest('.product-card, .portfolio-item, .contact-info, .review-card');
     if (!card) return;
 
     const rect = card.getBoundingClientRect();
@@ -618,7 +620,7 @@ function initCardTilt() {
   });
 
   document.addEventListener('mouseout', (e) => {
-    const card = e.target.closest('.product-card, .portfolio-item, .contact-info');
+    const card = e.target.closest('.product-card, .portfolio-item, .contact-info, .review-card');
     if (!card) return;
 
     // Сбрасываем только если курсор действительно покинул карточку
@@ -1015,12 +1017,6 @@ async function loadPortfolio() {
         "title": "render gorse",
         "category": "Рендер",
         "image": "assets/renders/Untitled42 1.webp"
-      },
-      {
-        "id": "portfolio-megabox",
-        "title": "MegaBox",
-        "category": "3D Модель",
-        "image": "assets/renders/Тайна мощне сиське 1 (2).webp"
       }
     ];
   }
@@ -1363,3 +1359,441 @@ function updateActiveMobileTab(targetId) {
     }
   });
 }
+
+// --- Инициализация и логика интерактивного конфигуратора скина ---
+let currentConfigPrice = 300;
+let priceAnimationInterval = null;
+
+function initSkinConfigurator() {
+  const detailsInput = document.getElementById('skin-details');
+  const urgencyInput = document.getElementById('skin-urgency');
+  const opt3D = document.getElementById('opt-3d');
+  
+  const detailsBadge = document.getElementById('details-badge');
+  const urgencyBadge = document.getElementById('urgency-badge');
+  
+  const calcPriceText = document.getElementById('calc-price');
+  const previewSkinImg = document.getElementById('preview-skin-img');
+  const previewComplexity = document.getElementById('preview-complexity');
+  const orderBtn = document.getElementById('btn-configurator-order');
+  const copyBtn = document.getElementById('btn-configurator-copy');
+  const previewCard = document.getElementById('configurator-preview-card');
+  
+  if (!detailsInput || !urgencyInput || !opt3D) return;
+
+  const detailsNames = ['Низкая', 'Средняя', 'Высокая'];
+  const urgencyNames = [
+    'Не спеша (15 дней)',
+    'Стандартно (7 дней)',
+    'Быстро (4 дня)',
+    'Экспресс (1 день)'
+  ];
+
+  // Рандомизация рендера при загрузке
+  const renders = ['assets/renders/render11.webp'];
+  const randomRender = renders[Math.floor(Math.random() * renders.length)];
+  if (previewSkinImg) {
+    previewSkinImg.src = randomRender;
+    
+    // Автоматическая подмена на skinDummy.webp, если файлы render11/12 отсутствуют
+    previewSkinImg.onerror = () => {
+      previewSkinImg.src = 'skinDummy.webp';
+      previewSkinImg.onerror = null;
+    };
+  }
+
+  // Храним прошлые значения для избежания дребезга звука
+  let prevDetailsVal = parseInt(detailsInput.value);
+  let prevUrgencyVal = parseInt(urgencyInput.value);
+
+  function updateCalculator(isInit = false) {
+    let detailsVal = parseInt(detailsInput.value);
+    let urgencyVal = parseInt(urgencyInput.value);
+
+    // Блокировка экспресс-срока при высокой проработке деталей
+    const expressTick = document.querySelector('#skin-urgency').closest('.control-group').querySelector('.slider-ticks [data-val="4"]');
+    if (detailsVal === 3) {
+      urgencyInput.max = 3;
+      if (urgencyVal === 4) {
+        urgencyInput.value = 3;
+        urgencyVal = 3;
+      }
+      if (expressTick) {
+        expressTick.style.opacity = '0.3';
+        expressTick.style.textDecoration = 'line-through';
+        expressTick.style.pointerEvents = 'none';
+      }
+    } else {
+      urgencyInput.max = 4;
+      if (expressTick) {
+        expressTick.style.opacity = '';
+        expressTick.style.textDecoration = '';
+        expressTick.style.pointerEvents = '';
+      }
+    }
+
+    const is3D = opt3D.checked;
+
+    // Звуковой отклик на смену деления (без дребезга)
+    if (!isInit && window.soundDesign && window.soundDesign.playHoverTick) {
+      if (detailsVal !== prevDetailsVal || urgencyVal !== prevUrgencyVal) {
+        window.soundDesign.playHoverTick();
+      }
+    }
+    prevDetailsVal = detailsVal;
+    prevUrgencyVal = urgencyVal;
+
+    // Расчет цены
+    // Базовая цена за скин: 300 руб
+    let basePrice = 300;
+    
+    // Наценка за детализацию:
+    // 1 -> Низкая: +0
+    // 2 -> Средняя: +100
+    // 3 -> Высокая: +200
+    let detailsMarkup = 0;
+    if (detailsVal === 2) detailsMarkup = 100;
+    else if (detailsVal === 3) detailsMarkup = 200;
+
+    // Наценка за срочность:
+    // 1 -> Не спеша (15 дней): +0
+    // 2 -> Стандартно (7 дней): +50
+    // 3 -> Быстро (4 дня): +150
+    // 4 -> Экспресс (1 день): +300
+    let urgencyMarkup = 0;
+    if (urgencyVal === 2) urgencyMarkup = 50;
+    else if (urgencyVal === 3) urgencyMarkup = 150;
+    else if (urgencyVal === 4) urgencyMarkup = 300;
+
+    // Наценка за Figura mod детали: +100
+    let opt3DMarkup = is3D ? 100 : 0;
+
+    const totalPrice = basePrice + detailsMarkup + urgencyMarkup + opt3DMarkup;
+
+    // 1. Анимация счетчика цены
+    animatePriceCounter(totalPrice);
+
+    // 2. Обновление бейджей
+    detailsBadge.textContent = detailsNames[detailsVal - 1];
+    urgencyBadge.textContent = urgencyNames[urgencyVal - 1];
+
+    // 3. Обновление активных классов у тиков (ticks)
+    updateTicksHighlight('skin-details', detailsVal);
+    updateTicksHighlight('skin-urgency', urgencyVal);
+
+    // 4. Обновление статуса на превью-карточке
+    let complexityText = `${detailsNames[detailsVal - 1]} проработка`;
+    if (is3D) complexityText += ' + Figura mod';
+    previewComplexity.textContent = complexityText;
+
+    // 5. Визуальные эффекты превью
+    const gridOverlay = document.querySelector('.grid-overlay');
+    const previewGlow = document.querySelector('.preview-glow');
+
+    // Сетка: при базовой (низкой) — яркая и крупная, при средней — полупрозрачная, при высокой — скрыта
+    if (gridOverlay) {
+      if (detailsVal === 1) {
+        gridOverlay.style.opacity = '1.0';
+        gridOverlay.style.backgroundSize = '24px 24px';
+      } else if (detailsVal === 2) {
+        gridOverlay.style.opacity = '0.6';
+        gridOverlay.style.backgroundSize = '16px 16px';
+      } else {
+        gridOverlay.style.opacity = '0.0';
+      }
+    }
+
+    // Свечение и фильтры на скин
+    if (previewSkinImg) {
+      if (detailsVal === 1) {
+        previewSkinImg.style.imageRendering = 'pixelated';
+        previewSkinImg.style.filter = 'contrast(1.0) saturate(0.95) drop-shadow(0 4px 10px rgba(0,0,0,0.5))';
+        previewSkinImg.style.transform = 'scale(0.95)';
+        if (previewGlow) previewGlow.style.background = 'radial-gradient(circle, rgba(191, 90, 242, 0.1) 0%, transparent 70%)';
+      } else if (detailsVal === 2) {
+        previewSkinImg.style.imageRendering = 'pixelated';
+        previewSkinImg.style.filter = 'contrast(1.1) saturate(1.1) drop-shadow(0 8px 20px rgba(191, 90, 242, 0.3))';
+        previewSkinImg.style.transform = 'scale(1.0)';
+        if (previewGlow) previewGlow.style.background = 'radial-gradient(circle, rgba(191, 90, 242, 0.25) 0%, transparent 70%)';
+      } else if (detailsVal === 3) {
+        previewSkinImg.style.imageRendering = 'auto'; // HD сглаживание
+        previewSkinImg.style.filter = 'contrast(1.2) saturate(1.2) drop-shadow(0 12px 30px rgba(191, 90, 242, 0.6))';
+        previewSkinImg.style.transform = 'scale(1.05)';
+        if (previewGlow) previewGlow.style.background = 'radial-gradient(circle, rgba(191, 90, 242, 0.5) 0%, transparent 70%)';
+      }
+    }
+
+    // 6. Формирование текста заказа
+    const messageText = `Привет! Хочу заказать скин через конфигуратор на сайте:
+- Проработка деталей: ${detailsNames[detailsVal - 1]}
+- Сроки выполнения: ${urgencyNames[urgencyVal - 1]}
+- Детали для Figura mod: ${is3D ? 'Да (+100 ₽)' : 'Нет'}
+- Ориентировочная стоимость: ${totalPrice} ₽`;
+
+    // Telegram кнопка
+    const tgUsername = (config.owner && config.owner.telegram) || 'serqay';
+    orderBtn.onclick = () => {
+      if (window.soundDesign && window.soundDesign.playActionSuccess) {
+        window.soundDesign.playActionSuccess();
+      }
+      const url = `https://t.me/${tgUsername}?text=${encodeURIComponent(messageText)}`;
+      window.open(url, '_blank');
+    };
+
+    // Кнопка копирования заказа в буфер обмена
+    if (copyBtn) {
+      copyBtn.onclick = () => {
+        if (window.soundDesign && window.soundDesign.playBtnClick) {
+          window.soundDesign.playBtnClick();
+        }
+        navigator.clipboard.writeText(messageText).then(() => {
+          const originalSvg = copyBtn.innerHTML;
+          copyBtn.innerHTML = `<span style="font-size: 0.72rem; font-weight: 700; color: #5ef286;">ОК</span>`;
+          copyBtn.style.borderColor = 'var(--system-green)';
+          setTimeout(() => {
+            copyBtn.innerHTML = originalSvg;
+            copyBtn.style.borderColor = '';
+          }, 1500);
+        }).catch(err => {
+          console.error('Ошибка копирования заказа в буфер обмена:', err);
+        });
+      };
+    }
+  }
+
+  function animatePriceCounter(targetPrice) {
+    if (priceAnimationInterval) clearInterval(priceAnimationInterval);
+
+    const duration = 250; // Продолжительность анимации в мс
+    const stepTime = 15; // Интервал обновления в мс
+    const steps = duration / stepTime;
+    const priceDifference = targetPrice - currentConfigPrice;
+    const stepValue = priceDifference / steps;
+
+    let currentStep = 0;
+
+    priceAnimationInterval = setInterval(() => {
+      currentStep++;
+      currentConfigPrice += stepValue;
+
+      if (currentStep >= steps) {
+        currentConfigPrice = targetPrice;
+        clearInterval(priceAnimationInterval);
+      }
+
+      calcPriceText.textContent = `${Math.round(currentConfigPrice)} ₽`;
+    }, stepTime);
+  }
+
+  function updateTicksHighlight(sliderId, activeVal) {
+    const sliderGroup = document.getElementById(sliderId).closest('.control-group');
+    if (!sliderGroup) return;
+
+    const ticks = sliderGroup.querySelectorAll('.slider-ticks .tick');
+    ticks.forEach(tick => {
+      const val = parseInt(tick.getAttribute('data-val'));
+      if (val === activeVal) {
+        tick.classList.add('active');
+      } else {
+        tick.classList.remove('active');
+      }
+    });
+  }
+
+  // Настройка кликов по тикам
+  document.querySelectorAll('.slider-ticks .tick').forEach(tick => {
+    tick.addEventListener('click', (e) => {
+      const slider = e.target.closest('.control-group').querySelector('input[type="range"]');
+      if (slider) {
+        const val = e.target.getAttribute('data-val');
+        slider.value = val;
+        
+        // Звук клика по кнопке при переключении кликом
+        if (window.soundDesign && window.soundDesign.playBtnClick) {
+          window.soundDesign.playBtnClick();
+        }
+        
+        updateCalculator();
+      }
+    });
+  });
+
+  // Навешивание обработчиков событий
+  detailsInput.addEventListener('input', () => updateCalculator());
+  urgencyInput.addEventListener('input', () => updateCalculator());
+  opt3D.addEventListener('change', () => {
+    // Короткий звук клика по чекбоксу
+    if (window.soundDesign && window.soundDesign.playBtnClick) {
+      window.soundDesign.playBtnClick();
+    }
+    updateCalculator();
+  });
+
+  // Логика Пользовательского соглашения (TOS)
+  const tosLink = document.getElementById('tos-link');
+  const tosModal = document.getElementById('tos-modal');
+  const tosAcceptBtn = document.getElementById('btn-tos-accept');
+  
+  if (tosLink && tosModal) {
+    tosLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      tosModal.classList.add('active');
+      if (window.soundDesign && window.soundDesign.playModalOpen) {
+        window.soundDesign.playModalOpen();
+      }
+    });
+    
+    const closeTos = () => {
+      tosModal.classList.remove('active');
+      if (window.soundDesign && window.soundDesign.playModalClose) {
+        window.soundDesign.playModalClose();
+      }
+    };
+    
+    if (tosAcceptBtn) {
+      tosAcceptBtn.addEventListener('click', closeTos);
+    }
+    
+    const closeBtn = tosModal.querySelector('.modal-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeTos);
+    }
+    const overlay = tosModal.querySelector('.modal-overlay');
+    if (overlay) {
+      overlay.addEventListener('click', closeTos);
+    }
+  }
+
+  // Инициализация при первом запуске
+  updateCalculator(true);
+}
+
+
+
+// --- Инициализация и работа счетчика онлайна ---
+function initOnlineCounter() {
+  const counterEl = document.getElementById('online-count');
+  if (!counterEl) return;
+
+  // Уникальный ID текущей вкладки/пользователя
+  const myClientId = 'client_' + Math.random().toString(36).substr(2, 9);
+  
+  // Карта для отслеживания активных клиентов (ID -> timestamp)
+  const activeClients = new Map();
+  activeClients.set(myClientId, Date.now());
+
+  let socket = null;
+  let fallbackInterval = null;
+  let currentCount = 5; // Стартовое значение для отображения до загрузки/при сбое
+
+  // Обновление UI с анимацией
+  function updateUI(count) {
+    if (counterEl.textContent == count) return;
+    
+    counterEl.animate([
+      { transform: 'scale(1)', filter: 'brightness(1)' },
+      { transform: 'scale(1.25)', filter: 'brightness(1.5)', color: 'var(--system-green)' },
+      { transform: 'scale(1)', filter: 'brightness(1)' }
+    ], {
+      duration: 400,
+      easing: 'cubic-bezier(0.25, 1, 0.5, 1)'
+    });
+    
+    counterEl.textContent = count;
+  }
+
+  // Запуск имитации (резервный вариант, если веб-сокет недоступен)
+  function startFallbackSimulation() {
+    if (fallbackInterval) return;
+    
+    currentCount = Math.floor(Math.random() * 5) + 3; // от 3 до 7
+    updateUI(currentCount);
+
+    fallbackInterval = setInterval(() => {
+      const change = Math.floor(Math.random() * 3) - 1; // -1, 0, 1
+      currentCount = Math.max(2, Math.min(10, currentCount + change));
+      updateUI(currentCount);
+    }, 10000 + Math.random() * 5000);
+  }
+
+  // Остановка имитации
+  function stopFallbackSimulation() {
+    if (fallbackInterval) {
+      clearInterval(fallbackInterval);
+      fallbackInterval = null;
+    }
+  }
+
+  // Подключение к публичному WebSocket-серверу для реального подсчета
+  function connectWebSocket() {
+    try {
+      // Используем уникальный канал для проекта на бесплатном сервере SocketsBay
+      const channelName = 'serqay_mysite_presence_v1';
+      socket = new WebSocket(`wss://socketsbay.com/wss/v2/1/${channelName}`);
+
+      socket.onopen = () => {
+        stopFallbackSimulation();
+        // Начинаем отправлять пинги о своем присутствии каждые 3 секунды
+        sendPing();
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data && data.type === 'ping' && data.clientId) {
+            // Записываем время последнего пинга от этого клиента
+            activeClients.set(data.clientId, Date.now());
+            // Обновляем счетчик
+            cleanAndCountPeers();
+          }
+        } catch (e) {
+          // Игнорируем некорректные сообщения
+        }
+      };
+
+      socket.onerror = () => {
+        startFallbackSimulation();
+      };
+
+      socket.onclose = () => {
+        startFallbackSimulation();
+        // Пробуем переподключиться через 10 секунд
+        setTimeout(connectWebSocket, 10000);
+      };
+
+    } catch (err) {
+      startFallbackSimulation();
+    }
+  }
+
+  // Отправка пинга
+  function sendPing() {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: 'ping', clientId: myClientId }));
+      // Планируем следующий пинг через 3 секунды
+      setTimeout(sendPing, 3000);
+    }
+  }
+
+  // Фильтрация неактивных пиров и подсчет живых
+  function cleanAndCountPeers() {
+    const now = Date.now();
+    
+    // Удаляем пиры, от которых не было пинга больше 7 секунд (3 пинга пропущено)
+    for (const [clientId, lastSeen] of activeClients.entries()) {
+      if (clientId !== myClientId && now - lastSeen > 7000) {
+        activeClients.delete(clientId);
+      }
+    }
+
+    // Обновляем UI (всегда минимум 1 — это мы сами)
+    updateUI(activeClients.size);
+  }
+
+  // Запуск
+  connectWebSocket();
+
+  // Дополнительно раз в секунду чистим старые пиры
+  setInterval(cleanAndCountPeers, 1000);
+}
+

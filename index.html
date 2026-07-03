@@ -21,10 +21,10 @@
   <meta property="og:image" content="assets/renders/cyberpunk_helmet_thumb.jpg">
 
   <!-- Стили и Шрифты -->
-  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
-
-
 </head>
 
 <body>
@@ -70,11 +70,157 @@
     <!-- Демонстрация рендера справа -->
     <div class="hero-visual reveal-right">
       <div class="hero-glow-back"
-        style="background: radial-gradient(circle, rgba(191, 90, 242, 0.3) 0%, transparent 70%); filter: blur(50px);">
+        style="background: radial-gradient(circle, rgba(196, 100, 250, 0.3) 0%, transparent 70%); filter: blur(50px);">
       </div>
       <div class="hero-avatar-container" style="width: 100%; max-width: 680px; position: relative;">
         <img src="RenderСSerqay.webp" alt="Serqay Render" id="hero-avatar" fetchpriority="high" decoding="async">
         <img src="Girl/base.webp" alt="Anime Girl" id="hero-anime-girl" decoding="async">
+      </div>
+    </div>
+  </section>
+
+  <!-- Интерактивный Конфигуратор Скина (Skin Configurator Section) закомментирован временно
+  <section class="configurator-section" id="skin-configurator">
+    <div class="section-header reveal-up">
+      <span class="section-subtitle">Собери свой образ</span>
+      <h2 class="section-title">Интерактивный конфигуратор скина</h2>
+    </div>
+
+    <div class="configurator-container reveal-up">
+      <div class="configurator-settings">
+        <div class="control-group">
+          <div class="control-header">
+            <div class="control-label-wrapper">
+              <img src="assets/icons/brush.svg" class="control-icon" alt="Brush">
+              <label for="skin-details">Проработка деталей</label>
+            </div>
+            <span class="control-badge" id="details-badge">Средняя</span>
+          </div>
+          <div class="range-slider-wrapper">
+            <input type="range" id="skin-details" min="1" max="3" value="2" step="1">
+            <div class="slider-ticks">
+              <span class="tick" data-val="1">Низкая</span>
+              <span class="tick active" data-val="2">Средняя</span>
+              <span class="tick" data-val="3">Высокая</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <div class="control-label-wrapper">
+              <img src="assets/icons/clock.svg" class="control-icon" alt="Clock">
+              <label for="skin-urgency">Сроки выполнения</label>
+            </div>
+            <span class="control-badge" id="urgency-badge">Стандартно (7 дней)</span>
+          </div>
+          <div class="range-slider-wrapper">
+            <input type="range" id="skin-urgency" min="1" max="4" value="2" step="1">
+            <div class="slider-ticks">
+              <span class="tick" data-val="1">Не спеша (15д)</span>
+              <span class="tick active" data-val="2">Стандартно (7д)</span>
+              <span class="tick" data-val="3">Быстро (4д)</span>
+              <span class="tick" data-val="4">Экспресс (1д)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="options-group">
+          <h3>Дополнительные опции</h3>
+          
+          <label class="option-checkbox-container">
+            <input type="checkbox" id="opt-3d" value="100">
+            <span class="checkbox-custom"></span>
+            <div class="option-info">
+              <div class="option-title-wrapper">
+                <img src="assets/icons/layers.svg" class="option-icon" alt="Layers">
+                <span class="option-title">+ дополнительные детали к моделям как 3д предметы и тд для Figura mod (+100 ₽)</span>
+              </div>
+              <span class="option-desc">Добавление 3D-предметов за спиной, объемных шляп, кастомных хвостов и прочих деталей для мода Figura.</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="configurator-preview-pane">
+        <div class="preview-card" id="configurator-preview-card">
+          <div class="preview-glow"></div>
+          <div class="preview-badge-status" id="preview-complexity">Базовый скин</div>
+          <div class="preview-image-container">
+            <img src="skinDummy.webp" alt="Skin Preview" id="preview-skin-img">
+            <div class="grid-overlay"></div>
+          </div>
+          
+          <div class="preview-price-wrapper">
+            <div class="price-label">Ориентировочная стоимость</div>
+            <div class="price-value" id="calc-price">300 ₽</div>
+          </div>
+
+          <div class="preview-actions-wrapper" style="display: flex; gap: 10px; width: 100%; z-index: 2;">
+            <button class="btn btn-primary btn-order-telegram" id="btn-configurator-order" style="flex: 1; padding: 0.95rem 1rem !important;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;">
+                <path d="m22 2-7 20-4-9-9-4Z"></path>
+                <path d="M22 2 11 13"></path>
+              </svg>
+              Заказать скин
+            </button>
+            <button class="btn btn-secondary btn-copy-order" id="btn-configurator-copy" title="Скопировать параметры заказа" style="width: 52px; height: 52px; padding: 0; border-radius: 16px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  -->
+
+  <!-- Отзывы Клиентов (Reviews Section) -->
+  <section class="reviews-section" id="reviews">
+    <div class="section-header reveal-up">
+      <span class="section-subtitle">Отзывы клиентов</span>
+      <h2 class="section-title">Что говорят о моих работах</h2>
+    </div>
+
+    <div class="reviews-container reveal-up">
+      <!-- Единственный реальный отзыв -->
+      <div class="review-card" id="main-review-card">
+        <div class="review-glow"></div>
+        <div class="review-content">
+          <div class="review-rating">
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+          </div>
+          <p class="review-text">
+            «Скин получился крутой, в нынешнее время, когда скины стали продавать чуть ли не за 1000 рублей, это очень круто»
+          </p>
+          <div class="review-author-wrapper">
+            <div class="review-avatar">
+              <span class="avatar-char">B</span>
+            </div>
+            <div class="review-author-info">
+              <div class="author-name">black******* | Derpy lover💖</div>
+              <div class="author-status">Заказ: Кастомный скин</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Изображение выполненного заказа -->
+        <div class="skin-viewer-wrapper">
+          <div class="skin-viewer-glow"></div>
+          <div class="skin-viewer-container">
+            <img src="Orders/order1SKIN.png" alt="Скин заказа" id="review-skin-img">
+          </div>
+          <div class="skin-viewer-badge">
+            <span class="badge-dot"></span>
+            Скин заказа
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -164,8 +310,11 @@
 
   <!-- Подвал -->
   <footer>
-    <div class="footer-copy">
+    <div class="footer-copy" id="footer-copy-text">
       &copy; 2026 Serqay. Все права защищены.
+    </div>
+    <div class="footer-links" style="display: flex; gap: 1.5rem; justify-content: center; margin: 0.5rem 0;">
+      <a href="#" id="tos-link" class="footer-link" style="color: var(--label-secondary); text-decoration: none; font-size: 0.85rem; transition: var(--transition-ios);">Пользовательское соглашение</a>
     </div>
     <div>
       Хостинг на <span>GitHub Pages</span>
@@ -237,6 +386,42 @@
   </div>
 
 
+  <!-- МОДАЛЬНОЕ ОКНО: Пользовательское соглашение -->
+  <div class="modal" id="tos-modal">
+    <div class="modal-overlay"></div>
+    <div class="modal-wrapper modal-wrapper-tos" style="max-width: 580px;">
+      
+      <!-- Закрыть -->
+      <button class="modal-close-btn" aria-label="Закрыть">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="tos-content" style="padding: 2.5rem; color: var(--label-primary);">
+        <h2 style="font-size: 1.8rem; margin-top: 0; margin-bottom: 1.5rem; color: var(--system-blue); font-weight: 700; letter-spacing: -0.5px;">Пользовательское соглашение</h2>
+        
+        <div class="tos-body-text" style="font-size: 0.95rem; line-height: 1.6; color: var(--label-secondary); display: flex; flex-direction: column; gap: 1.2rem;">
+          <p>
+            Делая заказ на данном сайте, вы соглашаетесь со следующими условиями выполнения работ.
+          </p>
+          <p>
+            При оформлении заказа ваша модель или готовый рендер <strong>могут быть использованы в качестве и только в качестве портфолио данного сайта</strong> без вашего предварительного согласия.
+          </p>
+          <p>
+            Если вы не хотите публикации вашей работы на сайте, пожалуйста, сообщите об этом заранее при оформлении заказа в Telegram: <strong><a href="https://t.me/serqay" target="_blank" style="color: var(--system-blue); text-decoration: none;">@serqay</a></strong>.
+          </p>
+        </div>
+
+        <button class="btn btn-primary" id="btn-tos-accept" style="width: 100%; margin-top: 2rem; padding: 0.9rem; border-radius: 14px;">Понятно</button>
+      </div>
+
+    </div>
+  </div>
+
+
   <!-- Лайтбокс портфолио -->
   <div class="portfolio-lightbox" id="portfolio-lightbox">
     <button class="lightbox-close" aria-label="Закрыть">
@@ -289,6 +474,12 @@
       <span>Звук</span>
     </button>
   </nav>
+
+  <!-- Виджет счетчика онлайна -->
+  <div class="online-counter-widget" id="online-counter-widget">
+    <span class="online-dot"></span>
+    <span class="online-text">Онлайн: <strong id="online-count">8</strong></span>
+  </div>
 
   <!-- Подключение саунд-дизайна, анимаций и основной логики -->
   <script src="js/scroll-reveal.js"></script>
